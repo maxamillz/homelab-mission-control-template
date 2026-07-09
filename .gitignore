@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.DS_Store
+data/dashboard-items.json
+data/discovered-sites.json
+.pytest_cache/
+.venv/

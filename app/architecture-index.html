@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hermes Updated Architecture — Stability Hardening</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: #0f172a;
+      --panel2: #111827;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --violet: #a78bfa;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --orange: #fb923c;
+      --slate: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        linear-gradient(rgba(30, 41, 59, .35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, .35) 1px, transparent 1px),
+        radial-gradient(circle at 20% 0%, rgba(34, 211, 238, .16), transparent 35%),
+        radial-gradient(circle at 80% 10%, rgba(167, 139, 250, .12), transparent 35%),
+        var(--bg);
+      background-size: 40px 40px, 40px 40px, auto, auto, auto;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      padding: 28px;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: flex-start;
+      margin-bottom: 22px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 42px); letter-spacing: -0.03em; }
+    .subtitle { color: var(--muted); max-width: 850px; line-height: 1.55; }
+    .status {
+      border: 1px solid rgba(52, 211, 153, .5);
+      background: rgba(6, 78, 59, .24);
+      color: #bbf7d0;
+      padding: 10px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-size: 13px;
+      transition: all .25s ease;
+    }
+    .status.hot { border-color: rgba(251, 113, 133, .6); background: rgba(136, 19, 55, .28); color: #ffe4e6; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 16px var(--emerald); margin-right: 8px; animation: pulseDot 2.4s ease-in-out infinite; }
+    .status.hot .dot { background: var(--rose); box-shadow: 0 0 16px var(--rose); animation-duration: .6s; }
+    @keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+
+    .diagram-card, .card {
+      border: 1px solid rgba(148, 163, 184, .22);
+      background: rgba(15, 23, 42, .72);
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .32);
+    }
+    .diagram-card { padding: 18px; overflow-x: auto; position: relative; }
+    svg { width: 100%; min-width: 1060px; height: auto; display: block; }
+    .grid { margin-top: 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid2 { margin-top: 16px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+    .card { padding: 18px; }
+    .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+    .card h2 .tt { display:flex; align-items:center; gap:8px; }
+    ul { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.65; font-size: 13px; }
+    code, pre {
+      background: rgba(2, 6, 23, .82);
+      border: 1px solid rgba(148, 163, 184, .16);
+      border-radius: 10px;
+      color: #dbeafe;
+    }
+    code { padding: 2px 5px; }
+    pre { padding: 14px; overflow: auto; font-size: 12px; line-height: 1.45; margin: 0; }
+    footer { color: var(--muted); margin-top: 18px; font-size: 12px; }
+
+    /* --- interactive SVG nodes --- */
+    .node { cursor: pointer; }
+    .node text { pointer-events: none; }
+    .node rect.body { transition: filter .18s ease, stroke-width .18s ease, transform .18s ease; transform-origin: center; }
+    .node:hover rect.body, .node:focus rect.body, .node.selected rect.body {
+      filter: url(#glow);
+      stroke-width: 2.6;
+    }
+    .node:focus { outline: none; }
+    .node.dim { opacity: .28; }
+    .edge { transition: opacity .2s ease, stroke-width .2s ease; }
+    .edge.dim { opacity: .15; }
+    .edge.active { stroke-width: 3.4; opacity: 1; }
+    .packet { filter: url(#glow); }
+
+    .legend-item { cursor: pointer; }
+    .legend-item.dim { opacity: .35; }
+
+    .inspector {
+      margin-top: 14px;
+      border-top: 1px dashed rgba(148,163,184,.25);
+      padding-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      min-height: 42px;
+    }
+    .inspector b { color: var(--text); }
+    .badge {
+      display: inline-block; font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+      border: 1px solid rgba(148,163,184,.3); margin-left: 8px; color: var(--muted);
+    }
+
+    /* simulation card */
+    .sim-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom: 12px; }
+    button.sim-btn {
+      background: linear-gradient(135deg, rgba(52,211,153,.22), rgba(34,211,238,.14));
+      border: 1px solid rgba(52,211,153,.55);
+      color: #dcfce7;
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    button.sim-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-1px); }
+    button.sim-btn:disabled { opacity: .4; cursor: not-allowed; }
+    button.sim-btn.reset { background: rgba(100,116,139,.18); border-color: rgba(148,163,184,.4); color: var(--text); }
+    button.sim-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+    .meters { display: grid; gap: 10px; margin-bottom: 12px; }
+    .meter-row { display: grid; grid-template-columns: 108px 1fr 46px; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+    .meter-track { position: relative; height: 8px; border-radius: 999px; background: rgba(148,163,184,.14); overflow: hidden; }
+    .meter-fill { position: absolute; inset: 0 auto 0 0; width: 0%; border-radius: 999px; background: var(--emerald); transition: width .35s ease, background .35s ease; }
+    .meter-mark { position:absolute; top:-2px; bottom:-2px; width: 2px; background: rgba(251,113,133,.85); }
+
+    .console {
+      background: rgba(2,6,23,.85);
+      border: 1px solid rgba(148,163,184,.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      line-height: 1.6;
+      height: 132px;
+      overflow-y: auto;
+      color: #a5f3fc;
+    }
+    .console .line { opacity: 0; animation: fadeIn .3s ease forwards; }
+    .console .warn { color: var(--amber); }
+    .console .stop { color: var(--rose); }
+    .console .muted { color: var(--muted); }
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dot, .packet, .node rect.body { animation: none !important; }
+    }
+
+    @media (max-width: 900px) {
+      body { padding: 18px; }
+      header { flex-direction: column; }
+      .grid, .grid2 { grid-template-columns: 1fr; }
+      .status { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="/" style="display:inline-flex;align-items:center;gap:6px;color:#94a3b8;text-decoration:none;font-size:12.5px;margin-bottom:14px;">← Back to Mission Control Command Center</a>
+    <header>
+      <div>
+        <h1>Hermes Updated Architecture</h1>
+        <div class="subtitle">Stability hardening view for the active Hermes Agent runtime after enabling tool-loop hard stops. Hover or tap a node to trace its connections, click the legend to isolate a layer, or run the guardrail simulation below to see a failure loop actually get stopped.</div>
+      </div>
+      <div class="status" id="statusPill"><span class="dot"></span><span id="statusText">Active: hard stops enabled</span></div>
+    </header>
+
+    <section class="diagram-card" aria-label="Hermes updated architecture diagram">
+      <svg id="diagram" viewBox="0 0 1180 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hermes Agent updated stability architecture">
+        <defs>
+          <pattern id="smallGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.8" opacity="0.8"/>
+          </pattern>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#94a3b8" />
+          </marker>
+          <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#22d3ee" />
+          </marker>
+          <marker id="arrowRose" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#fb7185" />
+          </marker>
+          <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+
+        <rect x="0" y="0" width="1180" height="760" fill="#020617"/>
+        <rect x="0" y="0" width="1180" height="760" fill="url(#smallGrid)" opacity="0.65"/>
+
+        <!-- boundary boxes -->
+        <rect x="30" y="50" width="260" height="610" rx="14" fill="rgba(30,41,59,.16)" stroke="#94a3b8" stroke-dasharray="8 5"/>
+        <text x="50" y="78" fill="#cbd5e1" font-size="13" font-weight="700">User + Platform Layer</text>
+
+        <rect x="330" y="50" width="510" height="610" rx="14" fill="rgba(6,78,59,.12)" stroke="#34d399" stroke-dasharray="8 5"/>
+        <text x="350" y="78" fill="#bbf7d0" font-size="13" font-weight="700">Hermes Agent Runtime</text>
+
+        <rect x="880" y="50" width="270" height="610" rx="14" fill="rgba(76,29,149,.12)" stroke="#a78bfa" stroke-dasharray="8 5"/>
+        <text x="900" y="78" fill="#ddd6fe" font-size="13" font-weight="700">State + Backends</text>
+
+        <!-- edges -->
+        <path id="edge-platform-gateway" class="edge" data-from="platform" data-to="gateway" d="M255 170 C300 170 320 170 365 170" stroke="#22d3ee" stroke-width="2" fill="none" marker-end="url(#arrowCyan)"/>
+        <path id="edge-gateway-config" class="edge" data-from="gateway" data-to="config" d="M585 190 L585 245" stroke="#94a3b8" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+        <path id="edge-config-loop" class="edge" data-from="config" data-to="loop" d="M585 330 L585 385" stroke="#94a3b8" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+        <path id="edge-loop-models" class="edge" data-from="loop" data-to="models" d="M760 285 C830 285 845 170 900 170" stroke="#a78bfa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+        <path id="edge-loop-session" class="edge" data-from="loop" data-to="session" d="M760 450 C830 450 845 305 900 305" stroke="#a78bfa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+        <path id="edge-loop-observability" class="edge" data-from="loop" data-to="observability" d="M760 450 C835 450 845 450 900 450" stroke="#a78bfa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+        <path id="edge-loop-delivery" class="edge" data-from="loop" data-to="delivery" d="M470 530 C370 560 315 360 255 360" stroke="#22d3ee" stroke-width="2" fill="none" marker-end="url(#arrowCyan)"/>
+        <path id="edge-loop-handoff" class="edge" data-from="loop" data-to="handoff" d="M585 530 L585 590" stroke="#fb7185" stroke-width="2.5" fill="none" marker-end="url(#arrowRose)" stroke-dasharray="7 5"/>
+
+        <!-- ambient packets (idle traffic) -->
+        <circle r="3.4" fill="#22d3ee" class="packet ambient"><animateMotion dur="3.2s" repeatCount="indefinite" path="M255 170 C300 170 320 170 365 170"/></circle>
+        <circle r="3.2" fill="#94a3b8" class="packet ambient"><animateMotion dur="2.6s" begin="0.4s" repeatCount="indefinite" path="M585 190 L585 245"/></circle>
+        <circle r="3.4" fill="#a78bfa" class="packet ambient"><animateMotion dur="3.6s" begin="0.8s" repeatCount="indefinite" path="M760 285 C830 285 845 170 900 170"/></circle>
+        <circle r="3.2" fill="#a78bfa" class="packet ambient"><animateMotion dur="3.4s" begin="1.2s" repeatCount="indefinite" path="M760 450 C830 450 845 305 900 305"/></circle>
+        <circle r="3.4" fill="#22d3ee" class="packet ambient"><animateMotion dur="3.8s" begin="0.2s" repeatCount="indefinite" path="M470 530 C370 560 315 360 255 360"/></circle>
+
+        <!-- Platform nodes -->
+        <g class="node" data-id="platform" tabindex="0" role="button" aria-label="Telegram and API layer, view details">
+          <rect x="70" y="120" width="185" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="70" y="120" width="185" height="100" rx="10" fill="rgba(8,51,68,.42)" stroke="#22d3ee" stroke-width="1.8"/>
+          <text x="92" y="154" fill="#e0f2fe" font-size="16" font-weight="700">Telegram / API</text>
+          <text x="92" y="180" fill="#94a3b8" font-size="11">User requests + scheduled jobs</text>
+          <text x="92" y="199" fill="#94a3b8" font-size="11">Source: DM / Home channels</text>
+        </g>
+
+        <g class="node" data-id="delivery" tabindex="0" role="button" aria-label="Response delivery, view details">
+          <rect x="70" y="310" width="185" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="70" y="310" width="185" height="100" rx="10" fill="rgba(30,41,59,.50)" stroke="#94a3b8" stroke-width="1.8"/>
+          <text x="92" y="344" fill="#f8fafc" font-size="16" font-weight="700">Response Delivery</text>
+          <text x="92" y="370" fill="#94a3b8" font-size="11">Markdown + media files</text>
+          <text x="92" y="389" fill="#94a3b8" font-size="11">Final output only</text>
+        </g>
+
+        <!-- Runtime nodes -->
+        <g class="node" data-id="gateway" tabindex="0" role="button" aria-label="Gateway and turn intake, view details">
+          <rect x="365" y="120" width="220" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="365" y="120" width="220" height="100" rx="10" fill="rgba(6,78,59,.42)" stroke="#34d399" stroke-width="1.8"/>
+          <text x="389" y="154" fill="#dcfce7" font-size="16" font-weight="700">Gateway + Turn Intake</text>
+          <text x="389" y="180" fill="#94a3b8" font-size="11">Hermes gateway :8642</text>
+          <text x="389" y="199" fill="#94a3b8" font-size="11">Health: /health HTTP 200</text>
+        </g>
+
+        <g class="node" data-id="config" tabindex="0" role="button" aria-label="Config load, view details">
+          <rect x="620" y="120" width="170" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="620" y="120" width="170" height="100" rx="10" fill="rgba(120,53,15,.30)" stroke="#fbbf24" stroke-width="1.8"/>
+          <text x="644" y="154" fill="#fef3c7" font-size="16" font-weight="700">Config Load</text>
+          <text x="644" y="180" fill="#94a3b8" font-size="11">config.yaml</text>
+          <text x="644" y="199" fill="#94a3b8" font-size="11">validated + restarted</text>
+        </g>
+
+        <g class="node" data-id="loop" tabindex="0" role="button" aria-label="Agent loop and tool router, view details">
+          <rect x="445" y="250" width="280" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="445" y="250" width="280" height="100" rx="10" fill="rgba(6,78,59,.42)" stroke="#34d399" stroke-width="1.8"/>
+          <text x="469" y="284" fill="#dcfce7" font-size="16" font-weight="700">Agent Loop + Tool Router</text>
+          <text x="469" y="310" fill="#94a3b8" font-size="11">Plans, tool calls, observations</text>
+          <text x="469" y="329" fill="#94a3b8" font-size="11">One active task list; verified output</text>
+        </g>
+
+        <g class="node" id="guardrailNode" data-id="guardrails" tabindex="0" role="button" aria-label="Tool loop guardrails, view details">
+          <rect x="410" y="390" width="350" height="120" rx="10" fill="#0f172a"/>
+          <rect class="body" id="guardrailRect" x="410" y="390" width="350" height="120" rx="10" fill="rgba(6,78,59,.32)" stroke="#34d399" stroke-width="2.2" filter="url(#glow)"/>
+          <text x="435" y="426" fill="#ffe4e6" font-size="17" font-weight="800">Tool Loop Guardrails</text>
+          <text x="435" y="454" fill="#fda4af" font-size="12">warnings_enabled: true</text>
+          <text x="435" y="475" fill="#fda4af" font-size="12">hard_stop_enabled: true</text>
+          <text id="guardrailStatusText" x="435" y="496" fill="#94a3b8" font-size="11">Stops repeated exact failures / same-tool loops / no-progress loops</text>
+        </g>
+
+        <g class="node" data-id="handoff" tabindex="0" role="button" aria-label="Hard stop handoff, view details">
+          <rect x="470" y="590" width="230" height="62" rx="10" fill="#0f172a"/>
+          <rect class="body" id="handoffRect" x="470" y="590" width="230" height="62" rx="10" fill="rgba(136,19,55,.40)" stroke="#fb7185" stroke-width="1.8"/>
+          <text x="499" y="617" fill="#ffe4e6" font-size="15" font-weight="700">Hard Stop / Handoff</text>
+          <text x="499" y="637" fill="#94a3b8" font-size="11">Ask, report blocker, or change approach</text>
+        </g>
+
+        <!-- State/backends -->
+        <g class="node" data-id="models" tabindex="0" role="button" aria-label="Model providers, view details">
+          <rect x="900" y="120" width="215" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="900" y="120" width="215" height="100" rx="10" fill="rgba(76,29,149,.42)" stroke="#a78bfa" stroke-width="1.8"/>
+          <text x="923" y="154" fill="#ede9fe" font-size="16" font-weight="700">Model Providers</text>
+          <text x="923" y="180" fill="#94a3b8" font-size="11">OpenAI / local / custom</text>
+          <text x="923" y="199" fill="#94a3b8" font-size="11">Provider fallback chains</text>
+        </g>
+
+        <g class="node" data-id="session" tabindex="0" role="button" aria-label="Session store, view details">
+          <rect x="900" y="255" width="215" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="900" y="255" width="215" height="100" rx="10" fill="rgba(76,29,149,.42)" stroke="#a78bfa" stroke-width="1.8"/>
+          <text x="923" y="289" fill="#ede9fe" font-size="16" font-weight="700">Session Store</text>
+          <text x="923" y="315" fill="#94a3b8" font-size="11">History + compaction summaries</text>
+          <text x="923" y="334" fill="#94a3b8" font-size="11">Protected latest user turns</text>
+        </g>
+
+        <g class="node" data-id="observability" tabindex="0" role="button" aria-label="Observability, view details">
+          <rect x="900" y="400" width="215" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="900" y="400" width="215" height="100" rx="10" fill="rgba(120,53,15,.30)" stroke="#fbbf24" stroke-width="1.8"/>
+          <text x="923" y="434" fill="#fef3c7" font-size="16" font-weight="700">Observability</text>
+          <text x="923" y="460" fill="#94a3b8" font-size="11">Config check, health, logs</text>
+          <text x="923" y="479" fill="#94a3b8" font-size="11">Gateway restart verification</text>
+        </g>
+
+        <!-- Threshold panel -->
+        <g class="node" data-id="thresholds" tabindex="0" role="button" aria-label="Active thresholds, view details">
+          <rect x="900" y="535" width="215" height="100" rx="10" fill="#0f172a"/>
+          <rect class="body" x="900" y="535" width="215" height="100" rx="10" fill="rgba(251,146,60,.18)" stroke="#fb923c" stroke-width="1.8"/>
+          <text x="923" y="562" fill="#ffedd5" font-size="14" font-weight="700">Active Thresholds</text>
+          <!-- mini bars: warn (amber) vs hard stop (rose), scaled to max 8 -->
+          <text x="923" y="580" fill="#94a3b8" font-size="9.5">exact</text>
+          <rect x="960" y="573" width="120" height="5" rx="2.5" fill="rgba(148,163,184,.18)"/>
+          <rect x="960" y="573" width="30" height="5" rx="2.5" fill="#fbbf24"/>
+          <rect x="960" y="573" width="75" height="5" rx="2.5" fill="none" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="1 3"/>
+          <text x="923" y="596" fill="#94a3b8" font-size="9.5">same</text>
+          <rect x="960" y="589" width="120" height="5" rx="2.5" fill="rgba(148,163,184,.18)"/>
+          <rect x="960" y="589" width="45" height="5" rx="2.5" fill="#fbbf24"/>
+          <rect x="960" y="589" width="120" height="5" rx="2.5" fill="none" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="1 3"/>
+          <text x="923" y="612" fill="#94a3b8" font-size="9.5">no-progress</text>
+          <rect x="960" y="605" width="120" height="5" rx="2.5" fill="rgba(148,163,184,.18)"/>
+          <rect x="960" y="605" width="30" height="5" rx="2.5" fill="#fbbf24"/>
+          <rect x="960" y="605" width="75" height="5" rx="2.5" fill="none" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="1 3"/>
+          <text x="923" y="628" fill="#94a3b8" font-size="9">warn ● / hard stop ┊ (of 8 max)</text>
+        </g>
+
+        <!-- Legend -->
+        <rect x="45" y="700" width="1090" height="38" rx="10" fill="rgba(15,23,42,.76)" stroke="rgba(148,163,184,.22)"/>
+        <g class="legend-item" data-cat="platform" tabindex="0" role="button" aria-label="Toggle platform layer highlight"><circle cx="70" cy="719" r="6" fill="#22d3ee"/><text x="84" y="723" fill="#cbd5e1" font-size="11">Platform</text></g>
+        <g class="legend-item" data-cat="runtime" tabindex="0" role="button" aria-label="Toggle runtime layer highlight"><circle cx="170" cy="719" r="6" fill="#34d399"/><text x="184" y="723" fill="#cbd5e1" font-size="11">Runtime</text></g>
+        <g class="legend-item" data-cat="guard" tabindex="0" role="button" aria-label="Toggle guardrail layer highlight"><circle cx="270" cy="719" r="6" fill="#fb7185"/><text x="284" y="723" fill="#cbd5e1" font-size="11">Guardrails / hard stops</text></g>
+        <g class="legend-item" data-cat="backend" tabindex="0" role="button" aria-label="Toggle backend layer highlight"><circle cx="455" cy="719" r="6" fill="#a78bfa"/><text x="469" y="723" fill="#cbd5e1" font-size="11">Memory + model backends</text></g>
+        <g class="legend-item" data-cat="config" tabindex="0" role="button" aria-label="Toggle config layer highlight"><circle cx="650" cy="719" r="6" fill="#fbbf24"/><text x="664" y="723" fill="#cbd5e1" font-size="11">Config + validation</text></g>
+        <text x="880" y="723" fill="#94a3b8" font-size="11">Updated: 2026-07-08</text>
+      </svg>
+
+      <div class="inspector" id="inspector">
+        <b>Tip:</b> hover or tab through any box above to trace its edges — click to pin details here.
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2><span class="tt"><span style="color:var(--emerald)">●</span> What Changed</span></h2>
+        <ul>
+          <li>Enabled <code>tool_loop_guardrails.hard_stop_enabled</code>.</li>
+          <li>Preserved existing warning and hard-stop thresholds.</li>
+          <li>Validated config with <code>hermes config check</code>.</li>
+          <li>Restarted gateway after config update so settings are active.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2><span class="tt"><span style="color:var(--rose)">●</span> Safety Behavior</span></h2>
+        <ul>
+          <li>Repeated exact failure loops now terminate instead of spinning.</li>
+          <li>Same-tool failure loops are capped.</li>
+          <li>Idempotent no-progress loops are capped.</li>
+          <li>On hard stop, Hermes should hand off with a blocker or alternate path.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2><span class="tt"><span style="color:var(--amber)">●</span> Verified State</span></h2>
+        <ul>
+          <li>Config mtime: <code>2026-07-08 12:02:57</code>.</li>
+          <li>Gateway start: <code>2026-07-08 12:17:26</code>.</li>
+          <li>Health endpoint: <code>/health</code> returned <code>status: ok</code>.</li>
+          <li>Version observed: <code>0.18.0</code>.</li>
+          <li>Uptime since restart: <b id="uptimeVal">—</b></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="card">
+        <h2><span class="tt"><span style="color:var(--cyan)">●</span> Active Config Snapshot</span></h2>
+        <pre>tool_loop_guardrails:
+  warnings_enabled: true
+  hard_stop_enabled: true
+  warn_after:
+    exact_failure: 2
+    same_tool_failure: 3
+    idempotent_no_progress: 2
+  hard_stop_after:
+    exact_failure: 5
+    same_tool_failure: 8
+    idempotent_no_progress: 5</pre>
+      </div>
+
+      <div class="card">
+        <h2><span class="tt"><span style="color:var(--rose)">●</span> Simulate a failure loop</span><span class="badge" id="simBadge">idle</span></h2>
+        <div class="sim-row">
+          <button class="sim-btn" id="runSim">Run test failure loop</button>
+          <button class="sim-btn reset" id="resetSim" disabled>Reset</button>
+        </div>
+        <div class="meters">
+          <div class="meter-row">
+            <span>exact_failure</span>
+            <div class="meter-track"><div class="meter-mark" style="left:62.5%"></div><div class="meter-fill" id="meterExact"></div></div>
+            <span id="meterExactLabel">0 / 5</span>
+          </div>
+        </div>
+        <div class="console" id="console" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <footer>
+      File: hermes-updated-architecture-20260708.html • Self-contained offline HTML/SVG architecture diagram. Diagram is interactive: hover/tap nodes, click legend to isolate layers, run the guardrail simulation to see hard stops in action.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ---------- node inspector data ----------
+      const nodeInfo = {
+        platform: { title: 'Telegram / API', cat: 'platform', detail: 'Entry point for both live user turns (Telegram DMs, home channels) and scheduled cron-driven runs coming through the API server.' },
+        delivery: { title: 'Response Delivery', cat: 'platform', detail: 'Final formatted output only — markdown responses and media files. Intermediate tool chatter never reaches this layer.' },
+        gateway: { title: 'Gateway + Turn Intake', cat: 'runtime', detail: 'Hermes gateway on :8642. Accepts new turns, exposes /health, and is the layer that must be coordinated on before any restart.' },
+        config: { title: 'Config Load', cat: 'config', detail: 'config.yaml is parsed and validated on load. Since the update, this is the checkpoint before hard-stop thresholds take effect on restart.' },
+        loop: { title: 'Agent Loop + Tool Router', cat: 'runtime', detail: 'Where planning, tool calls, and observations happen. Keeps one active task list and expects verified output before finishing a turn.' },
+        guardrails: { title: 'Tool Loop Guardrails', cat: 'guard', detail: 'Newly hardened: warnings still fire early, but repeated exact failures, same-tool failures, or no-progress loops now force a hard stop instead of spinning indefinitely.' },
+        handoff: { title: 'Hard Stop / Handoff', cat: 'guard', detail: 'Where a stopped loop lands — Hermes reports the blocker or proposes a different approach rather than retrying forever.' },
+        models: { title: 'Model Providers', cat: 'backend', detail: 'Primary + fallback chain across OpenAI, local, and custom endpoints, selected per the routing config.' },
+        session: { title: 'Session Store', cat: 'backend', detail: 'History and compaction summaries, with the most recent user turns protected from being compressed away.' },
+        observability: { title: 'Observability', cat: 'backend', detail: 'Config check, health probes, and logs — this is what confirmed the update landed cleanly (health ok, version 0.18.0).' },
+        thresholds: { title: 'Active Thresholds', cat: 'config', detail: 'Warn thresholds are conservative (2/3/2) so you get an early signal; hard-stop thresholds (5/8/5) give the loop room to self-correct before being cut off.' },
+      };
+
+      const edgeByNode = {}; // node id -> [edge elements]
+      document.querySelectorAll('.edge').forEach(edge => {
+        const from = edge.dataset.from, to = edge.dataset.to;
+        (edgeByNode[from] = edgeByNode[from] || []).push(edge);
+        (edgeByNode[to] = edgeByNode[to] || []).push(edge);
+      });
+
+      const inspector = document.getElementById('inspector');
+      function showInspector(id) {
+        const info = nodeInfo[id];
+        if (!info) return;
+        inspector.innerHTML = `<b>${info.title}</b><span class="badge">${info.cat}</span><br>${info.detail}`;
+      }
+
+      const allNodes = document.querySelectorAll('.node');
+      allNodes.forEach(node => {
+        const id = node.dataset.id;
+        const highlight = () => {
+          allNodes.forEach(n => n.classList.toggle('dim', n !== node));
+          document.querySelectorAll('.edge').forEach(e => {
+            const connected = e.dataset.from === id || e.dataset.to === id;
+            e.classList.toggle('active', connected);
+            e.classList.toggle('dim', !connected);
+          });
+          showInspector(id);
+        };
+        const clear = () => {
+          if (node.classList.contains('selected')) return;
+          allNodes.forEach(n => n.classList.remove('dim'));
+          document.querySelectorAll('.edge').forEach(e => { e.classList.remove('active'); e.classList.remove('dim'); });
+        };
+        node.addEventListener('mouseenter', highlight);
+        node.addEventListener('focus', highlight);
+        node.addEventListener('mouseleave', clear);
+        node.addEventListener('blur', clear);
+        node.addEventListener('click', () => {
+          const already = node.classList.contains('selected');
+          allNodes.forEach(n => n.classList.remove('selected'));
+          if (!already) { node.classList.add('selected'); highlight(); }
+          else clear();
+        });
+        node.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); node.click(); }
+        });
+      });
+
+      // ---------- legend layer isolation ----------
+      const legendItems = document.querySelectorAll('.legend-item');
+      let activeCat = null;
+      function applyCatFilter() {
+        allNodes.forEach(n => {
+          const cat = nodeInfo[n.dataset.id] ? nodeInfo[n.dataset.id].cat : null;
+          n.classList.toggle('dim', activeCat && cat !== activeCat);
+        });
+        legendItems.forEach(li => li.classList.toggle('dim', activeCat && li.dataset.cat !== activeCat));
+      }
+      legendItems.forEach(li => {
+        const toggle = () => {
+          activeCat = activeCat === li.dataset.cat ? null : li.dataset.cat;
+          applyCatFilter();
+        };
+        li.addEventListener('click', toggle);
+        li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      });
+
+      // ---------- live uptime ----------
+      const gatewayStart = new Date('2026-07-08T12:17:26');
+      const uptimeVal = document.getElementById('uptimeVal');
+      function fmtUptime(ms) {
+        let s = Math.max(0, Math.floor(ms / 1000));
+        const d = Math.floor(s / 86400); s -= d * 86400;
+        const h = Math.floor(s / 3600); s -= h * 3600;
+        const m = Math.floor(s / 60); s -= m * 60;
+        return `${d}d ${h}h ${m}m ${s}s`;
+      }
+      function tickUptime() { uptimeVal.textContent = fmtUptime(Date.now() - gatewayStart.getTime()); }
+      tickUptime();
+      setInterval(tickUptime, 1000);
+
+      // ---------- guardrail failure-loop simulation ----------
+      const runBtn = document.getElementById('runSim');
+      const resetBtn = document.getElementById('resetSim');
+      const simBadge = document.getElementById('simBadge');
+      const consoleEl = document.getElementById('console');
+      const meterExact = document.getElementById('meterExact');
+      const meterExactLabel = document.getElementById('meterExactLabel');
+      const guardrailRect = document.getElementById('guardrailRect');
+      const guardrailStatusText = document.getElementById('guardrailStatusText');
+      const handoffRect = document.getElementById('handoffRect');
+      const statusPill = document.getElementById('statusPill');
+      const statusText = document.getElementById('statusText');
+      const loopEdge = document.getElementById('edge-config-loop');
+      const handoffEdge = document.getElementById('edge-loop-handoff');
+
+      const WARN_AT = 2, STOP_AT = 5;
+      let simRunning = false;
+
+      function log(msg, cls) {
+        const div = document.createElement('div');
+        div.className = 'line' + (cls ? ' ' + cls : '');
+        const t = new Date().toLocaleTimeString([], { hour12: false });
+        div.textContent = `[${t}] ${msg}`;
+        consoleEl.appendChild(div);
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+      }
+
+      function setMeter(n) {
+        const pct = Math.min(100, (n / STOP_AT) * 100);
+        meterExact.style.width = pct + '%';
+        meterExact.style.background = n >= STOP_AT ? 'var(--rose)' : (n >= WARN_AT ? 'var(--amber)' : 'var(--emerald)');
+        meterExactLabel.textContent = `${n} / ${STOP_AT}`;
+      }
+
+      function spawnPacket(pathEl, color, dur) {
+        if (reduceMotion || !pathEl) return;
+        const d = pathEl.getAttribute('d');
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const c = document.createElementNS(svgNS, 'circle');
+        c.setAttribute('r', '5');
+        c.setAttribute('fill', color);
+        c.classList.add('packet');
+        const anim = document.createElementNS(svgNS, 'animateMotion');
+        anim.setAttribute('dur', (dur || 1.1) + 's');
+        anim.setAttribute('path', d);
+        anim.setAttribute('fill', 'freeze');
+        c.appendChild(anim);
+        document.getElementById('diagram').appendChild(c);
+        anim.beginElement ? anim.beginElement() : null;
+        setTimeout(() => c.remove(), (dur || 1.1) * 1000 + 150);
+      }
+
+      function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+      async function runSimulation() {
+        simRunning = true;
+        runBtn.disabled = true;
+        resetBtn.disabled = true;
+        simBadge.textContent = 'running';
+        consoleEl.innerHTML = '';
+        setMeter(0);
+        log('Simulated tool call started — injecting repeated exact_failure…', 'muted');
+
+        for (let i = 1; i <= STOP_AT; i++) {
+          await delay(650);
+          spawnPacket(loopEdge, i >= STOP_AT ? '#fb7185' : (i >= WARN_AT ? '#fbbf24' : '#34d399'), 0.6);
+          setMeter(i);
+          if (i < WARN_AT) {
+            log(`attempt ${i}: tool call failed (exact match), retrying…`);
+          } else if (i < STOP_AT) {
+            log(`attempt ${i}: exact_failure count ${i} ≥ warn_after (2) — warning raised`, 'warn');
+            guardrailRect.setAttribute('stroke', '#fbbf24');
+            guardrailStatusText.textContent = `Warning active — exact_failure at ${i}/${STOP_AT}`;
+          } else {
+            log(`attempt ${i}: exact_failure count ${i} ≥ hard_stop_after (5) — HARD STOP`, 'stop');
+          }
+        }
+
+        guardrailRect.setAttribute('stroke', '#fb7185');
+        guardrailStatusText.textContent = 'Hard stop triggered — handing off';
+        statusPill.classList.add('hot');
+        statusText.textContent = 'Hard stop triggered';
+        spawnPacket(handoffEdge, '#fb7185', 0.9);
+        await delay(500);
+        handoffRect.setAttribute('fill', 'rgba(190,18,60,.65)');
+        log('Loop terminated. Handoff: reporting blocker instead of retrying further.', 'stop');
+        await delay(1600);
+        log('Awaiting operator input or an alternate approach…', 'muted');
+
+        simBadge.textContent = 'stopped';
+        resetBtn.disabled = false;
+      }
+
+      function resetSimulation() {
+        setMeter(0);
+        consoleEl.innerHTML = '';
+        guardrailRect.setAttribute('stroke', '#34d399');
+        guardrailStatusText.textContent = 'Stops repeated exact failures / same-tool loops / no-progress loops';
+        handoffRect.setAttribute('fill', 'rgba(136,19,55,.40)');
+        statusPill.classList.remove('hot');
+        statusText.textContent = 'Active: hard stops enabled';
+        simBadge.textContent = 'idle';
+        runBtn.disabled = false;
+        resetBtn.disabled = true;
+        simRunning = false;
+      }
+
+      runBtn.addEventListener('click', runSimulation);
+      resetBtn.addEventListener('click', resetSimulation);
+    })();
+  </script>
+</body>
+</html>

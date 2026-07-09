@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mission Control Command Center — Bento Wall</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0F1A; --panel:#121828; --panel-2:#0F1522; --line:#1F2A40;
+    --amber:#FFB454; --amber-dim:rgba(255,180,84,.14);
+    --ok:#3DDC97; --ok-dim:rgba(61,220,151,.12);
+    --down:#FF6B6B; --down-dim:rgba(255,107,107,.12);
+    --text:#E7ECF5; --muted:#8B96AC;
+    --mono:'IBM Plex Mono',monospace; --display:'Chakra Petch',sans-serif; --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body);padding:20px}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:18px;text-transform:uppercase;letter-spacing:.02em}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .live{font-family:var(--mono);font-size:11px;color:var(--ok);border:1px solid rgba(61,220,151,.4);background:var(--ok-dim);padding:5px 10px;border-radius:999px}
+  .wall{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:110px;gap:12px}
+  .cell{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;overflow:hidden}
+  .cell h3{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px}
+  .span2{grid-column:span 2}
+  .span3{grid-column:span 3}
+  .span4{grid-column:span 4}
+  .row2{grid-row:span 2}
+  .row3{grid-row:span 3}
+  .big{font-family:var(--mono);font-size:32px;color:var(--amber)}
+  .sub{font-size:11px;color:var(--muted)}
+  .svc{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:11.5px}
+  .svc:last-child{border-bottom:none}
+  .pill{font-family:var(--mono);font-size:9.5px;padding:2px 7px;border-radius:999px}
+  .pill.ok{background:var(--ok-dim);color:var(--ok)}
+  .pill.down{background:var(--down-dim);color:var(--down)}
+  .pill.pending{background:var(--amber-dim);color:var(--amber)}
+  .node{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-family:var(--mono);font-size:11px;display:flex;justify-content:space-between}
+  .node b{color:var(--amber)}
+  .proj-mini{padding:5px 0;border-bottom:1px solid var(--line);font-size:11px}
+  .proj-mini:last-child{border-bottom:none}
+  .proj-mini b{font-family:var(--display);font-size:12px}
+  .tag{font-family:var(--mono);font-size:9px;color:var(--amber);margin-left:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>Mission Control Command Center</div>
+  <span class="live">● LIVE — 46/49 OK</span>
+</header>
+<div class="wall">
+  <div class="cell span2"><h3>Services Online</h3><div class="big">46<span style="font-size:16px;color:var(--muted)">/49</span></div><div class="sub">3 need attention</div></div>
+  <div class="cell"><h3>Open Projects</h3><div class="big">7</div></div>
+  <div class="cell"><h3>Compute Nodes</h3><div class="big">3</div><div class="sub">all healthy</div></div>
+  <div class="cell span2"><h3>Climate</h3><div class="svc"><span>Ecobee (via HA)</span><span class="pill pending">pending</span></div><div class="svc"><span>Indoor temp</span><span>—</span></div></div>
+
+  <div class="cell span2 row2"><h3>Compute & Data</h3>
+    <div class="svc"><span>Plex21 Windows</span><span class="pill down">offline</span></div>
+    <div class="svc"><span>Home Assistant</span><span class="pill ok">ok</span></div>
+    <div class="svc"><span>RomM</span><span class="pill ok">ok</span></div>
+    <div class="svc"><span>Yamtrack</span><span class="pill ok">ok</span></div>
+    <div class="svc"><span>Collection Hub</span><span class="pill ok">ok</span></div>
+  </div>
+  <div class="cell span2 row2"><h3>Synology Websites</h3>
+    <div class="svc"><span>Radarr / Sonarr / Bazarr</span><span class="pill ok">ok</span></div>
+    <div class="svc"><span>SABnzbd / Prowlarr</span><span class="pill ok">ok</span></div>
+    <div class="svc"><span>Portainer / Frigate</span><span class="pill ok">ok</span></div>
+    <div class="svc"><span>Streamlit</span><span class="pill down">offline</span></div>
+  </div>
+  <div class="cell span2 row2"><h3>Architecture — Topology</h3>
+    <div class="node"><b>Mac Mini M4</b><span>Hermes core</span></div>
+    <div class="node"><b>PlexAI</b><span>3080Ti+2060</span></div>
+    <div class="node"><b>RYZN9</b><span>5080</span></div>
+    <div class="node"><b>Synology</b><span>Docker host</span></div>
+  </div>
+
+  <div class="cell span3 row2"><h3>Open Project Ledger</h3>
+    <div class="proj-mini"><b>Meetily summarizer</b><span class="tag">deploy</span> — pilot live</div>
+    <div class="proj-mini"><b>Mission Control update</b><span class="tag">update</span> — /health OK</div>
+    <div class="proj-mini"><b>RomM 4.3.0 maintenance</b><span class="tag">maint</span> — scan running</div>
+    <div class="proj-mini"><b>Plex HA failover</b><span class="tag">deploy</span> — verifying</div>
+    <div class="proj-mini"><b>The Command Line</b><span class="tag">content</span> — active</div>
+  </div>
+  <div class="cell span3 row2"><h3>Media Queue</h3>
+    <div class="svc"><span>Radarr</span><span>3 queued</span></div>
+    <div class="svc"><span>Sonarr</span><span>1 queued</span></div>
+    <div class="svc"><span>SABnzbd</span><span>idle</span></div>
+    <div class="svc"><span>Bazarr</span><span>up to date</span></div>
+    <div class="svc"><span>Prowlarr</span><span>indexed</span></div>
+  </div>
+</div>
+</body>
+</html>

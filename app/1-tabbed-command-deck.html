@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mission Control Command Center — Tabbed Deck</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0F1A; --panel:#121828; --panel-2:#0F1522; --line:#1F2A40;
+    --amber:#FFB454; --amber-dim:rgba(255,180,84,.14);
+    --ok:#3DDC97; --ok-dim:rgba(61,220,151,.12);
+    --down:#FF6B6B; --down-dim:rgba(255,107,107,.12);
+    --text:#E7ECF5; --muted:#8B96AC;
+    --mono:'IBM Plex Mono',monospace; --display:'Chakra Petch',sans-serif; --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
+  .brand h1{font-family:var(--display);font-size:20px;letter-spacing:.04em;margin:0;text-transform:uppercase}
+  .brand small{display:block;font-family:var(--mono);color:var(--muted);font-size:11px;margin-top:2px}
+  .live{font-family:var(--mono);font-size:12px;color:var(--ok);border:1px solid rgba(61,220,151,.4);background:var(--ok-dim);padding:6px 12px;border-radius:999px}
+  nav.tabs{display:flex;gap:2px;padding:0 28px;background:var(--panel-2);border-bottom:1px solid var(--line)}
+  nav.tabs button{font-family:var(--display);font-size:13px;letter-spacing:.03em;text-transform:uppercase;background:none;border:none;color:var(--muted);padding:14px 20px;cursor:pointer;border-bottom:2px solid transparent}
+  nav.tabs button.active{color:var(--amber);border-bottom-color:var(--amber)}
+  main{padding:28px;max-width:1280px;margin:0 auto}
+  .panel{display:none}
+  .panel.active{display:block}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{font-family:var(--display);font-size:14px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 14px;color:var(--text)}
+  .stat-row{display:flex;gap:12px;margin-bottom:16px}
+  .stat{flex:1;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .stat b{display:block;font-family:var(--mono);font-size:22px;color:var(--amber)}
+  .stat span{font-size:11px;color:var(--muted)}
+  .svc-group{margin-bottom:14px}
+  .svc-group h3{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px}
+  .svc{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .svc:last-child{border-bottom:none}
+  .pill{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:999px}
+  .pill.ok{background:var(--ok-dim);color:var(--ok)}
+  .pill.down{background:var(--down-dim);color:var(--down)}
+  .pill.pending{background:var(--amber-dim);color:var(--amber)}
+  .diagram{display:flex;flex-direction:column;gap:10px;font-family:var(--mono);font-size:12px}
+  .node{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between}
+  .node b{color:var(--amber)}
+  .node span{color:var(--muted)}
+  .arrow{text-align:center;color:var(--muted);font-size:11px}
+  .proj{border-bottom:1px solid var(--line);padding:12px 0}
+  .proj:last-child{border-bottom:none}
+  .proj-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .proj-head b{font-family:var(--display);font-size:14px}
+  .tag{font-family:var(--mono);font-size:10px;color:var(--amber);border:1px solid rgba(255,180,84,.4);padding:2px 7px;border-radius:999px}
+  .proj p{margin:4px 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .proj p b{color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="dot"></span>
+    <div><h1>Mission Control Command Center</h1><small>homelab · architecture · projects — unified</small></div>
+  </div>
+  <span class="live">● LIVE — 46/49 OK</span>
+</header>
+<nav class="tabs">
+  <button class="active" onclick="show('overview',this)">Overview</button>
+  <button onclick="show('services',this)">Services</button>
+  <button onclick="show('architecture',this)">Architecture</button>
+  <button onclick="show('projects',this)">Projects</button>
+</nav>
+<main>
+  <section id="overview" class="panel active">
+    <div class="grid3">
+      <div class="card"><h2>Fleet Snapshot</h2>
+        <div class="stat-row">
+          <div class="stat"><b>49</b><span>services tracked</span></div>
+          <div class="stat"><b>46</b><span>online</span></div>
+          <div class="stat"><b>3</b><span>attention</span></div>
+        </div>
+        <div class="svc"><span>Mac Mini M4 (Hermes core)</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>PlexAI — RTX 3080Ti + 2060</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>RYZN9 — RTX 5080</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Synology DS920+</span><span class="pill ok">ok</span></div>
+      </div>
+      <div class="card"><h2>Open Projects</h2>
+        <div class="svc"><span>Meetily Synology pilot</span><span class="pill ok">live</span></div>
+        <div class="svc"><span>RomM 4.3.0 maintenance</span><span class="pill pending">scanning</span></div>
+        <div class="svc"><span>Plex HA failover</span><span class="pill pending">open</span></div>
+        <div class="svc"><span>Mission Control hardening</span><span class="pill ok">open</span></div>
+        <div class="svc"><span>+3 more…</span><span></span></div>
+      </div>
+      <div class="card"><h2>Climate & Media</h2>
+        <div class="svc"><span>Ecobee thermostat</span><span class="pill pending">pending HA</span></div>
+        <div class="svc"><span>Radarr queue</span><span class="pill ok">3 items</span></div>
+        <div class="svc"><span>Sonarr queue</span><span class="pill ok">1 item</span></div>
+        <div class="svc"><span>SABnzbd</span><span class="pill ok">idle</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="services" class="panel">
+    <div class="card">
+      <h2>All Services</h2>
+      <div class="svc-group"><h3>Compute & Data</h3>
+        <div class="svc"><span>Main PC: Plex21 Windows</span><span class="pill down">offline</span></div>
+        <div class="svc"><span>PC: Qwen / Mac host</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Home Assistant</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>RomM</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Yamtrack</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Synology Web Station</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Collection Hub</span><span class="pill ok">ok</span></div>
+      </div>
+      <div class="svc-group"><h3>Synology Websites</h3>
+        <div class="svc"><span>SnapOtter</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Synology DSM HTTPS</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Bazarr</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Radarr</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>SABnzbd</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Streamlit</span><span class="pill down">offline</span></div>
+        <div class="svc"><span>Sonarr</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Portainer</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Prowlarr</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Frigate</span><span class="pill ok">ok</span></div>
+      </div>
+      <div class="svc-group"><h3>Hermes</h3>
+        <div class="svc"><span>Hermes Architecture</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Hermes Open Projects</span><span class="pill ok">ok</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture" class="panel">
+    <div class="grid2">
+      <div class="card"><h2>System Diagram</h2>
+        <div class="diagram">
+          <div class="node"><b>Mac Mini M4</b><span>Hermes core · gateway :8642</span></div>
+          <div class="arrow">↕ Telegram / Signal / OpenAI-API</div>
+          <div class="node"><b>PlexAI (Ubuntu)</b><span>RTX 3080Ti+2060 · llama.cpp, Whisper</span></div>
+          <div class="node"><b>RYZN9 (Windows)</b><span>RTX 5080 · DeepSeek V4 262k ctx</span></div>
+          <div class="node"><b>Synology DS920+</b><span>Redis · Portainer · media · backups</span></div>
+        </div>
+      </div>
+      <div class="card"><h2>Notes</h2>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7">GPU workloads stay off Synology and route to PlexAI or RYZN9. Hermes gateway on the Mac Mini keeps Telegram uptime critical — restarts require approval. Secrets live in <code>~/.hermes/.env</code>, never in config or chat.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects" class="panel">
+    <div class="card">
+      <h2>Open Project Ledger</h2>
+      <div class="proj"><div class="proj-head"><b>Meetily meeting summarizer</b><span class="tag">deployment</span></div><p><b>Goal:</b> LAN-only review pilot for meeting transcription/summarization.</p><p><b>Status:</b> Synology review pilot live, containers healthy.</p></div>
+      <div class="proj"><div class="proj-head"><b>Mission Control dashboard update</b><span class="tag">update</span></div><p><b>Goal:</b> Continue hardening while keeping port 8124 stable.</p><p><b>Status:</b> /health OK, 46/49 services reporting.</p></div>
+      <div class="proj"><div class="proj-head"><b>RomM 4.3.0 maintenance</b><span class="tag">maintenance</span></div><p><b>Goal:</b> Clean upgrade + import curated ROM folders.</p><p><b>Status:</b> Curated 17-platform scan running.</p></div>
+      <div class="proj"><div class="proj-head"><b>Plex HA failover/takeover</b><span class="tag">deployment</span></div><p><b>Goal:</b> Automatic failover, no split-brain.</p><p><b>Status:</b> Verifying primary/standby health.</p></div>
+      <div class="proj"><div class="proj-head"><b>The Command Line</b><span class="tag">content</span></div><p><b>Goal:</b> Retro/computing-game themed show project.</p></div>
+      <div class="proj"><div class="proj-head"><b>263 Apparel storefront</b><span class="tag">deployment</span></div><p><b>Goal:</b> Apparel storefront build-out.</p></div>
+      <div class="proj"><div class="proj-head"><b>Generals-Mac-iOS-iPad</b><span class="tag">research</span></div><p><b>Goal:</b> Evaluate native Mac/iOS C&C port.</p></div>
+    </div>
+  </section>
+</main>
+<script>
+function show(id, btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

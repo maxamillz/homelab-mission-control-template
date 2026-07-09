@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mission Control Command Center — Single Scroll</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0F1A; --panel:#121828; --panel-2:#0F1522; --line:#1F2A40;
+    --amber:#FFB454; --amber-dim:rgba(255,180,84,.14);
+    --ok:#3DDC97; --ok-dim:rgba(61,220,151,.12);
+    --down:#FF6B6B; --down-dim:rgba(255,107,107,.12);
+    --text:#E7ECF5; --muted:#8B96AC;
+    --mono:'IBM Plex Mono',monospace; --display:'Chakra Petch',sans-serif; --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body)}
+  .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:rgba(15,21,34,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:16px;letter-spacing:.03em;text-transform:uppercase}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .jump{display:flex;gap:18px;font-family:var(--mono);font-size:12px}
+  .jump a{color:var(--muted);text-decoration:none}
+  .jump a:hover{color:var(--amber)}
+  .live{font-family:var(--mono);font-size:11px;color:var(--ok);border:1px solid rgba(61,220,151,.4);background:var(--ok-dim);padding:5px 10px;border-radius:999px}
+  main{max-width:1100px;margin:0 auto;padding:0 28px}
+  section{padding:48px 0;border-bottom:1px solid var(--line)}
+  section:last-child{border-bottom:none}
+  .eyebrow{font-family:var(--mono);font-size:11px;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+  h2{font-family:var(--display);font-size:26px;margin:0 0 20px;text-transform:uppercase;letter-spacing:.02em}
+  .stat-row{display:flex;gap:14px;margin-bottom:20px}
+  .stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+  .stat b{display:block;font-family:var(--mono);font-size:28px;color:var(--amber)}
+  .stat span{font-size:11px;color:var(--muted)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px}
+  .svc{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .svc:last-child{border-bottom:none}
+  .pill{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:999px}
+  .pill.ok{background:var(--ok-dim);color:var(--ok)}
+  .pill.down{background:var(--down-dim);color:var(--down)}
+  .pill.pending{background:var(--amber-dim);color:var(--amber)}
+  .diagram{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;font-family:var(--mono);font-size:12px}
+  .node{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .node b{display:block;color:var(--amber);margin-bottom:6px;font-family:var(--display)}
+  .node span{color:var(--muted);font-size:11px}
+  .projlist{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .proj{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .proj-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .proj-head b{font-family:var(--display);font-size:15px}
+  .tag{font-family:var(--mono);font-size:10px;color:var(--amber);border:1px solid rgba(255,180,84,.4);padding:2px 7px;border-radius:999px}
+  .proj p{margin:4px 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .proj p b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><span class="dot"></span>Mission Control Command Center</div>
+  <div class="jump">
+    <a href="#services">Services</a><a href="#telemetry">Telemetry</a><a href="#architecture">Architecture</a><a href="#projects">Projects</a>
+  </div>
+  <span class="live">● LIVE</span>
+</div>
+<main>
+  <section id="hero">
+    <div class="eyebrow">Homelab · Architecture · Projects — one continuous view</div>
+    <h2>Everything, in order</h2>
+    <div class="stat-row">
+      <div class="stat"><b>49</b><span>services tracked</span></div>
+      <div class="stat"><b>46</b><span>online</span></div>
+      <div class="stat"><b>7</b><span>open projects</span></div>
+      <div class="stat"><b>3</b><span>compute nodes</span></div>
+    </div>
+  </section>
+
+  <section id="services">
+    <div class="eyebrow">01 — Fleet</div>
+    <h2>Services</h2>
+    <div class="grid3">
+      <div class="card"><h3>Compute & Data</h3>
+        <div class="svc"><span>Main PC: Plex21 Windows</span><span class="pill down">offline</span></div>
+        <div class="svc"><span>Home Assistant</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>RomM</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Yamtrack</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Collection Hub</span><span class="pill ok">ok</span></div>
+      </div>
+      <div class="card"><h3>Synology Websites</h3>
+        <div class="svc"><span>Radarr / Sonarr / Bazarr</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>SABnzbd / Prowlarr</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Portainer</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Streamlit</span><span class="pill down">offline</span></div>
+        <div class="svc"><span>Frigate</span><span class="pill ok">ok</span></div>
+      </div>
+      <div class="card"><h3>Hermes</h3>
+        <div class="svc"><span>Hermes Architecture</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Hermes Open Projects</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Gateway :8642</span><span class="pill ok">ok</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="telemetry">
+    <div class="eyebrow">02 — Nodes</div>
+    <h2>Host Telemetry & Climate</h2>
+    <div class="grid3">
+      <div class="card"><h3>Mac Mini M4</h3><div class="svc"><span>Hermes core</span><span class="pill ok">ok</span></div><div class="svc"><span>CPU load</span><span>18%</span></div></div>
+      <div class="card"><h3>PlexAI · RTX 3080Ti+2060</h3><div class="svc"><span>GPU compute</span><span class="pill ok">ok</span></div><div class="svc"><span>VRAM used</span><span>7.2/18GB</span></div></div>
+      <div class="card"><h3>RYZN9 · RTX 5080</h3><div class="svc"><span>DeepSeek V4</span><span class="pill ok">ok</span></div><div class="svc"><span>VRAM used</span><span>9.1/16GB</span></div></div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div class="card"><h3>Climate</h3><div class="svc"><span>Ecobee via Home Assistant</span><span class="pill pending">pending</span></div></div>
+      <div class="card"><h3>Media Queue</h3><div class="svc"><span>Radarr</span><span>3 queued</span></div><div class="svc"><span>Sonarr</span><span>1 queued</span></div></div>
+      <div class="card"><h3>Backups</h3><div class="svc"><span>Drive DR sync</span><span class="pill ok">ok</span></div></div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <div class="eyebrow">03 — Topology</div>
+    <h2>Architecture</h2>
+    <div class="diagram">
+      <div class="node"><b>Mac Mini M4</b><span>Hermes core, gateway, cron</span></div>
+      <div class="node"><b>PlexAI</b><span>GPU compute — Ubuntu</span></div>
+      <div class="node"><b>RYZN9</b><span>GPU compute — Windows</span></div>
+      <div class="node"><b>Synology DS920+</b><span>Docker host, storage, media</span></div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="eyebrow">04 — Ledger</div>
+    <h2>Open Projects</h2>
+    <div class="projlist">
+      <div class="proj"><div class="proj-head"><b>Meetily summarizer</b><span class="tag">deployment</span></div><p><b>Status:</b> Synology review pilot live and validated.</p></div>
+      <div class="proj"><div class="proj-head"><b>Mission Control update</b><span class="tag">update</span></div><p><b>Status:</b> /health OK, 46/49 services reporting.</p></div>
+      <div class="proj"><div class="proj-head"><b>RomM 4.3.0 maintenance</b><span class="tag">maintenance</span></div><p><b>Status:</b> Curated 17-platform scan running.</p></div>
+      <div class="proj"><div class="proj-head"><b>Plex HA failover</b><span class="tag">deployment</span></div><p><b>Status:</b> Verifying primary/standby health.</p></div>
+      <div class="proj"><div class="proj-head"><b>The Command Line</b><span class="tag">content</span></div><p><b>Status:</b> Active, path to verify.</p></div>
+      <div class="proj"><div class="proj-head"><b>263 Apparel storefront</b><span class="tag">deployment</span></div><p><b>Status:</b> Repo/path to verify.</p></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

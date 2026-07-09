@@ -1,0 +1,29 @@
+services:
+  mission-control-command-center:
+    build: ./app
+    container_name: mission-control-command-center
+    restart: unless-stopped
+    ports:
+      - "${DASHBOARD_PORT:-8126}:8080"
+    env_file:
+      - .env
+    environment:
+      PORT: "8080"
+      DASHBOARD_DATA_DIR: /data
+      DASHBOARD_DATA_FILE: /data/dashboard-items.json
+      DISCOVERY_FILE: /data/discovered-sites.json
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mission Control Command Center — Sidebar Console</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0F1A; --panel:#121828; --panel-2:#0F1522; --line:#1F2A40;
+    --amber:#FFB454; --amber-dim:rgba(255,180,84,.14);
+    --ok:#3DDC97; --ok-dim:rgba(61,220,151,.12);
+    --down:#FF6B6B; --down-dim:rgba(255,107,107,.12);
+    --text:#E7ECF5; --muted:#8B96AC;
+    --mono:'IBM Plex Mono',monospace; --display:'Chakra Petch',sans-serif; --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body);display:flex;min-height:100vh}
+  aside{width:230px;flex-shrink:0;background:var(--panel-2);border-right:1px solid var(--line);padding:20px 0;display:flex;flex-direction:column}
+  .brand{padding:0 20px 20px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);display:inline-block;margin-right:8px}
+  .brand h1{font-family:var(--display);font-size:15px;text-transform:uppercase;letter-spacing:.02em;margin:0 0 4px}
+  .brand small{font-family:var(--mono);color:var(--muted);font-size:10.5px}
+  nav a{display:flex;align-items:center;gap:10px;padding:11px 20px;color:var(--muted);text-decoration:none;font-family:var(--mono);font-size:12.5px;border-left:3px solid transparent}
+  nav a.active{color:var(--amber);background:var(--amber-dim);border-left-color:var(--amber)}
+  nav a:hover:not(.active){color:var(--text)}
+  .side-foot{margin-top:auto;padding:16px 20px;font-family:var(--mono);font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
+  .side-foot .pill{background:var(--ok-dim);color:var(--ok);padding:3px 8px;border-radius:999px;font-size:10px}
+  main{flex:1;padding:28px 32px;max-width:1100px}
+  h2{font-family:var(--display);font-size:22px;margin:0 0 20px;text-transform:uppercase}
+  .stat-row{display:flex;gap:14px;margin-bottom:22px}
+  .stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat b{display:block;font-family:var(--mono);font-size:24px;color:var(--amber)}
+  .stat span{font-size:11px;color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .card h3{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px}
+  .svc{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .svc:last-child{border-bottom:none}
+  .pill{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:999px}
+  .pill.ok{background:var(--ok-dim);color:var(--ok)}
+  .pill.down{background:var(--down-dim);color:var(--down)}
+  .pill.pending{background:var(--amber-dim);color:var(--amber)}
+  .proj{border-bottom:1px solid var(--line);padding:10px 0}
+  .proj:last-child{border-bottom:none}
+  .proj-head{display:flex;justify-content:space-between;margin-bottom:3px}
+  .proj-head b{font-family:var(--display);font-size:13.5px}
+  .tag{font-family:var(--mono);font-size:9.5px;color:var(--amber);border:1px solid rgba(255,180,84,.4);padding:2px 6px;border-radius:999px}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><h1><span class="dot"></span>Mission Control</h1><small>Command Center</small></div>
+  <nav>
+    <a class="active" href="#">▸ Overview</a>
+    <a href="#">▸ Services</a>
+    <a href="#">▸ Host Telemetry</a>
+    <a href="#">▸ Architecture</a>
+    <a href="#">▸ Projects</a>
+    <a href="#">▸ Media Queue</a>
+  </nav>
+  <div class="side-foot">Uptime <span class="pill">7d 4h</span><br><br>edrickp@homelab</div>
+</aside>
+<main>
+  <h2>Overview</h2>
+  <div class="stat-row">
+    <div class="stat"><b>49</b><span>services</span></div>
+    <div class="stat"><b>46</b><span>online</span></div>
+    <div class="stat"><b>7</b><span>open projects</span></div>
+    <div class="stat"><b>3</b><span>compute nodes</span></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="card"><h3>Compute & Data</h3>
+        <div class="svc"><span>Main PC: Plex21 Windows</span><span class="pill down">offline</span></div>
+        <div class="svc"><span>Home Assistant</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>RomM</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Yamtrack</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Collection Hub</span><span class="pill ok">ok</span></div>
+      </div>
+      <div class="card"><h3>Synology Websites (10)</h3>
+        <div class="svc"><span>Radarr / Sonarr / Bazarr / Prowlarr</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>SABnzbd / Portainer / Frigate</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Streamlit</span><span class="pill down">offline</span></div>
+      </div>
+      <div class="card"><h3>Architecture — Nodes</h3>
+        <div class="svc"><span>Mac Mini M4 (Hermes core)</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>PlexAI — RTX 3080Ti+2060</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>RYZN9 — RTX 5080</span><span class="pill ok">ok</span></div>
+        <div class="svc"><span>Synology DS920+</span><span class="pill ok">ok</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>Open Projects</h3>
+        <div class="proj"><div class="proj-head"><b>Meetily pilot</b><span class="tag">deploy</span></div></div>
+        <div class="proj"><div class="proj-head"><b>Mission Control update</b><span class="tag">update</span></div></div>
+        <div class="proj"><div class="proj-head"><b>RomM maintenance</b><span class="tag">maint</span></div></div>
+        <div class="proj"><div class="proj-head"><b>Plex HA failover</b><span class="tag">deploy</span></div></div>
+        <div class="proj"><div class="proj-head"><b>+3 more</b><span></span></div></div>
+      </div>
+      <div class="card"><h3>Climate & Media</h3>
+        <div class="svc"><span>Ecobee</span><span class="pill pending">pending</span></div>
+        <div class="svc"><span>Radarr queue</span><span>3</span></div>
+        <div class="svc"><span>Sonarr queue</span><span>1</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

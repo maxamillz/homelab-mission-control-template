@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "id": "dashboard-self",
+      "name": "Mission Control",
+      "group": "Mission Control",
+      "kind": "http",
+      "host": "localhost",
+      "port": 8080,
+      "url": "http://localhost:8080/health",
+      "notes": "This dashboard health endpoint",
+      "order": 0
+    },
+    {
+      "id": "example-service",
+      "name": "Example Service",
+      "group": "Examples",
+      "kind": "http",
+      "host": "example.local",
+      "port": 80,
+      "url": "http://example.local/",
+      "notes": "Replace this with your own service",
+      "order": 10
+    }
+  ],
+  "updated": null
+}
